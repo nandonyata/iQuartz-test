@@ -105,6 +105,7 @@ func (s *ProductService) Create(ctx context.Context, in model.ProductInput) erro
 	product := model.Product{
 		SKU:   in.SKU,
 		Name:  in.Name,
+		Stock: in.Stock,
 		Price: in.Price,
 	}
 	if err := s.productRepository.Save(ctx, &product); err != nil {
