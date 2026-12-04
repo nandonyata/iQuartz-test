@@ -16,7 +16,7 @@ type BaseActionInterface[T any] interface {
 	Delete(ctx context.Context, data *T) error
 	HardDelete(ctx context.Context, data *T) error
 
-	WithIDs(ids ...int) BaseFilter
+	WithIDs(ids ...uint) BaseFilter
 	WithPagination(data model.PaginationRequest) func(db *gorm.DB) *gorm.DB
 }
 
@@ -28,7 +28,7 @@ type BaseAction[T any] struct {
 
 // filters
 
-func (a BaseAction[T]) WithIDs(ids ...int) BaseFilter {
+func (a BaseAction[T]) WithIDs(ids ...uint) BaseFilter {
 	return func(q *gorm.DB) *gorm.DB {
 		return q.Where("id IN (?)", ids)
 	}

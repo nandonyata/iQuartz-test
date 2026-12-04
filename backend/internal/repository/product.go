@@ -11,6 +11,7 @@ import (
 type ProductRepositoryInterface interface {
 	BaseActionInterface[model.Product]
 	BulkUpdateStock(ctx context.Context, products []model.Product) error
+	LockFetchList(ctx context.Context, filters ...BaseFilter) ([]model.Product, error)
 
 	WithSearch(search string) BaseFilter
 	WithPreloadLatestStockMovement() BaseFilter
@@ -33,6 +34,17 @@ func (a *ProductRepository) BulkUpdateStock(ctx context.Context, products []mode
 		Columns:   []clause.Column{{Name: "id"}},
 		DoUpdates: clause.AssignmentColumns([]string{"stock"}),
 	}).Create(&products).Error
+}
+
+func (a *ProductRepository) LockFetchList(ctx context.Context, filters ...BaseFilter) ([]model.Product, error) {
+	var products []model.Product
+
+	err := a.db.WithContext(ctx).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Scopes(filters...).
+		Find(&products).Error
+
+	return products, err
 }
 
 func (a *ProductRepository) WithSearch(search string) BaseFilter {

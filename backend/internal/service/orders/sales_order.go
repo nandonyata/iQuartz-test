@@ -31,6 +31,9 @@ func NewSalesOrderService(
 	}
 }
 
+// AddOrder runs inside a single transaction query.
+// It will lock the product rows, update it and create entities accordingly (stock movements,
+// sales order, sales order items)
 func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInput) (*model.SalesOrder, error) {
 	var salesOrder *model.SalesOrder
 
@@ -50,7 +53,7 @@ func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInp
 				qtyContainer[in.Items[i].SKU] = in.Items[i].Qty
 			}
 
-			products, err := productRepository.FetchList(
+			products, err := productRepository.LockFetchList(
 				ctx,
 				productRepository.WithIsActive(true),
 				productRepository.WithSKUs(productSKUs),
@@ -148,6 +151,9 @@ func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInp
 	return salesOrder, err
 }
 
+// CancelOrder runs inside a single transaction query.
+// It will update the sales order status to be 'CANCELLED',
+// lock the product rows and refund it's stocks value
 func (s *SalesOrderService) CancelOrder(ctx context.Context, salesOrderID uint) error {
 	return s.salesOrderRepository.Transaction(
 		ctx,
@@ -190,13 +196,32 @@ func (s *SalesOrderService) CancelOrder(ctx context.Context, salesOrderID uint) 
 				return err
 			}
 
-			productsContainer := make([]model.Product, 0, len(stockMovements))
+			productIDs := make([]uint, 0, len(stockMovements))
+			refundQty := map[uint]int{}
 			for i := 0; i < len(stockMovements); i++ {
-				product := stockMovements[i].Product
-				product.Stock += stockMovements[i].Qty
-				productsContainer = append(productsContainer, *product)
+				id := stockMovements[i].ProductID
+				productIDs = append(productIDs, id)
+				refundQty[id] = stockMovements[i].Qty
 			}
-			if err := productRepository.BulkUpdateStock(ctx, productsContainer); err != nil {
+			products, err := productRepository.LockFetchList(
+				ctx,
+				productRepository.WithIDs(productIDs...),
+			)
+			if err != nil {
+				s.logger.Error(ctx, "CancelOrder: Failed to fetch products", map[string]any{
+					"error": err,
+				})
+				return err
+			}
+			for i := 0; i < len(products); i++ {
+				id := products[i].ID
+				qty, ok := refundQty[id]
+				if ok {
+					products[i].Stock += qty
+				}
+			}
+
+			if err := productRepository.BulkUpdateStock(ctx, products); err != nil {
 				s.logger.Error(ctx, "CancelOrder: Failed to restore product stocks", map[string]any{
 					"error": err,
 				})
