@@ -16,9 +16,10 @@ type ProductHandler struct {
 	stockMovementService stock_movement.StockMovementServiceInterface
 }
 
-func NewProductHandler(productService product.ProductServiceInterface) *ProductHandler {
+func NewProductHandler(productService product.ProductServiceInterface, stockMovementService stock_movement.StockMovementServiceInterface) *ProductHandler {
 	return &ProductHandler{
-		productService: productService,
+		productService:       productService,
+		stockMovementService: stockMovementService,
 	}
 }
 
@@ -74,7 +75,7 @@ func (h *ProductHandler) Update(c *gin.Context) {
 		return
 	}
 
-	err = h.productService.Update(ctx, id, req)
+	err = h.productService.Update(ctx, uint(id), req)
 	if err != nil {
 		if err.Error() == "product not found" {
 			response.Error(c, http.StatusNotFound, err)
@@ -98,7 +99,7 @@ func (h *ProductHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	err = h.productService.Delete(ctx, id)
+	err = h.productService.Delete(ctx, uint(id))
 	if err != nil {
 		if err.Error() == "product has history" {
 			response.Error(c, http.StatusConflict, err)
@@ -132,7 +133,7 @@ func (h *ProductHandler) UpdateStock(c *gin.Context) {
 		return
 	}
 
-	err = h.stockMovementService.UpdateStock(ctx, id, req)
+	err = h.stockMovementService.UpdateStock(ctx, uint(id), req)
 	if err != nil {
 		if err.Error() == "product not found" {
 			response.Error(c, http.StatusNotFound, err)
@@ -160,7 +161,7 @@ func (h *ProductHandler) FetchHistory(c *gin.Context) {
 		return
 	}
 
-	histories, err := h.stockMovementService.FetchHistoryList(ctx, id)
+	histories, err := h.stockMovementService.FetchHistoryList(ctx, uint(id))
 	if err != nil {
 		response.Error(c, http.StatusBadRequest, err)
 		return

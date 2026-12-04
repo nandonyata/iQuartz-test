@@ -86,7 +86,7 @@ func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInp
 					Type:      "out",
 					Qty:       qty,
 					Note:      nil,
-					ProductID: int(products[i].ID),
+					ProductID: products[i].ID,
 				})
 
 				salesOrderItems = append(salesOrderItems, model.SalesOrderItem{
@@ -110,7 +110,7 @@ func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInp
 			}
 
 			for i := 0; i < len(salesOrderItems); i++ {
-				salesOrderItems[i].OrderID = int(salesOrder.ID)
+				salesOrderItems[i].OrderID = salesOrder.ID
 			}
 			if err := salesOrderItemRepository.CreateBulk(ctx, salesOrderItems); err != nil {
 				s.logger.Error(ctx, "AddOrder: Failed to bulk create items", map[string]any{

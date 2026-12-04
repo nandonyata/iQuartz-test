@@ -10,7 +10,7 @@ import (
 type BaseActionInterface[T any] interface {
 	CreateBulk(ctx context.Context, data []T) error
 	Save(ctx context.Context, data *T) error
-	FetchByID(ctx context.Context, ID int) (data *T, err error)
+	FetchByID(ctx context.Context, ID uint) (data *T, err error)
 	FetchList(ctx context.Context, filters ...BaseFilter) (data []T, err error)
 	Count(ctx context.Context, filter ...BaseFilter) (total int64, err error)
 	Delete(ctx context.Context, data *T) error
@@ -50,7 +50,7 @@ func (a BaseAction[T]) Save(ctx context.Context, data *T) error {
 	return a.db.WithContext(ctx).Save(&data).Error
 }
 
-func (a BaseAction[T]) FetchByID(ctx context.Context, ID int) (data *T, err error) {
+func (a BaseAction[T]) FetchByID(ctx context.Context, ID uint) (data *T, err error) {
 	return data, a.db.WithContext(ctx).First(&data, "id = ?", ID).Error
 }
 

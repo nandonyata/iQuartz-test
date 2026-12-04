@@ -14,8 +14,8 @@ import (
 type ProductServiceInterface interface {
 	FetchList(ctx context.Context, query model.ProductQuery) (*model.PaginationResponse[model.ProductDTO], error)
 	Create(ctx context.Context, in model.ProductInput) error
-	Update(ctx context.Context, id int, in model.ProductUpdateInput) error
-	Delete(ctx context.Context, id int) error
+	Update(ctx context.Context, id uint, in model.ProductUpdateInput) error
+	Delete(ctx context.Context, id uint) error
 }
 
 type ProductService struct {
@@ -118,7 +118,7 @@ func (s *ProductService) Create(ctx context.Context, in model.ProductInput) erro
 	return nil
 }
 
-func (s *ProductService) Update(ctx context.Context, id int, in model.ProductUpdateInput) error {
+func (s *ProductService) Update(ctx context.Context, id uint, in model.ProductUpdateInput) error {
 	// find
 	product, err := s.productRepository.FetchByID(ctx, id)
 	if err != nil {
@@ -142,7 +142,7 @@ func (s *ProductService) Update(ctx context.Context, id int, in model.ProductUpd
 	return nil
 }
 
-func (s *ProductService) Delete(ctx context.Context, id int) error {
+func (s *ProductService) Delete(ctx context.Context, id uint) error {
 	// find
 	product, err := s.productRepository.FetchByID(ctx, id)
 	if err != nil {
@@ -154,7 +154,9 @@ func (s *ProductService) Delete(ctx context.Context, id int) error {
 	}
 
 	// check movements
-	stockMovementCount, err := s.stockMovementRepository.Count(ctx, s.stockMovementRepository.WithProductID(int(product.ID)))
+	stockMovementCount, err := s.stockMovementRepository.Count(
+		ctx, s.stockMovementRepository.WithProductID(product.ID),
+	)
 	if err != nil {
 		s.logger.Error(ctx, "Delete: Failed to count stock movement", map[string]any{
 			"id":    id,

@@ -10,8 +10,8 @@ import (
 )
 
 type StockMovementServiceInterface interface {
-	UpdateStock(ctx context.Context, productID int, in model.StockMovementInput) error
-	FetchHistoryList(ctx context.Context, productID int) ([]model.StockMovement, error)
+	UpdateStock(ctx context.Context, productID uint, in model.StockMovementInput) error
+	FetchHistoryList(ctx context.Context, productID uint) ([]model.StockMovement, error)
 }
 
 type StockMovementService struct {
@@ -32,7 +32,7 @@ func NewStockMovementService(
 	}
 }
 
-func (s *StockMovementService) UpdateStock(ctx context.Context, productID int, in model.StockMovementInput) error {
+func (s *StockMovementService) UpdateStock(ctx context.Context, productID uint, in model.StockMovementInput) error {
 	// find
 	product, err := s.productRepository.FetchByID(ctx, productID)
 	if err != nil {
@@ -71,7 +71,7 @@ func (s *StockMovementService) UpdateStock(ctx context.Context, productID int, i
 	return nil
 }
 
-func (s *StockMovementService) FetchHistoryList(ctx context.Context, productID int) ([]model.StockMovement, error) {
+func (s *StockMovementService) FetchHistoryList(ctx context.Context, productID uint) ([]model.StockMovement, error) {
 	stockMovements, err := s.stockMovementRepository.FetchList(ctx, s.stockMovementRepository.WithProductID(productID))
 	if err != nil {
 		s.logger.Error(ctx, "FetchHistoryList: Failed to fetch stock movement", map[string]any{

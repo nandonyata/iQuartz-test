@@ -8,7 +8,9 @@ import (
 	"iquartz/internal/model"
 	"iquartz/internal/repository"
 	"iquartz/internal/router"
+	"iquartz/internal/service/orders"
 	"iquartz/internal/service/product"
+	"iquartz/internal/service/stock_movement"
 	"iquartz/pkg/config"
 	"net/http"
 	"os"
@@ -117,15 +119,20 @@ func main() {
 	// Dependency Injection
 	productRepository := repository.NewProductRepository(db)
 	stockMovementRepository := repository.NewStockMovementRepository(db)
+	salesOrderRepository := repository.NewSalesOrderRepository(db)
 
 	productService := product.NewProductService(log, productRepository, stockMovementRepository)
+	salesOrderService := orders.NewSalesOrderService(log, salesOrderRepository)
+	stockMovementService := stock_movement.NewStockMovementService(log, productRepository, stockMovementRepository)
 
-	productHandler := handler.NewProductHandler(productService)
+	productHandler := handler.NewProductHandler(productService, stockMovementService)
+	orderHandler := handler.NewOrderHandler(salesOrderService)
 
 	// Register Routes separately
 	router.SetupRoutes(
 		r,
 		productHandler,
+		orderHandler,
 	)
 
 	// Setup HTTP Server

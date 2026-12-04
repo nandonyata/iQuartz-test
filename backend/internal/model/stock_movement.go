@@ -8,7 +8,7 @@ type StockMovement struct {
 	Qty  int     `gorm:"not null;check:chk_stock_movements_qty,qty > 0" json:"qty"`
 	Note *string `gorm:"type:text" json:"note"`
 
-	ProductID int      `gorm:"not null;index" json:"product_id"`
+	ProductID uint     `gorm:"not null;index" json:"product_id"`
 	Product   *Product `gorm:"foreignKey:ProductID;references:ID;OnDelete:CASCADE;" json:"product"`
 }
 
