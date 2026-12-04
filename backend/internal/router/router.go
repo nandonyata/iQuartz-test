@@ -18,5 +18,6 @@ func SetupRoutes(
 		product.POST("", productHandler.Create)
 		product.PUT("/:id", productHandler.Update)
 		product.DELETE("/:id", productHandler.Delete)
+		product.POST("/:id/stock", productHandler.UpdateStock)
 	}
 }

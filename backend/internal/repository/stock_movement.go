@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"iquartz/internal/model"
 
 	"gorm.io/gorm"
@@ -8,6 +9,8 @@ import (
 
 type StockMovementRepositoryInterface interface {
 	BaseActionInterface[model.StockMovement]
+	UpdateStockWithProduct(ctx context.Context, product *model.Product, stockMovement *model.StockMovement) error
+
 	WithProductID(productID int) BaseFilter
 }
 
@@ -19,6 +22,20 @@ func NewStockMovementRepository(db *gorm.DB) StockMovementRepositoryInterface {
 	return &StockMovementRepository{
 		BaseAction[model.StockMovement]{db: db},
 	}
+}
+
+func (a *StockMovementRepository) UpdateStockWithProduct(ctx context.Context, product *model.Product, stockMovement *model.StockMovement) error {
+	a.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Save(product).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Create(stockMovement).Error; err != nil {
+			return err
+		}
+
+		return nil
+	})
 }
 
 func (a *StockMovementRepository) WithProductID(productID int) BaseFilter {

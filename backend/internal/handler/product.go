@@ -3,6 +3,7 @@ package handler
 import (
 	"iquartz/internal/model"
 	"iquartz/internal/service/product"
+	"iquartz/internal/service/stock_movement"
 	"net/http"
 	"strconv"
 
@@ -10,7 +11,8 @@ import (
 )
 
 type ProductHandler struct {
-	productService product.ProductServiceInterface
+	productService       product.ProductServiceInterface
+	stockMovementService stock_movement.StockMovementServiceInterface
 }
 
 func NewProductHandler(productService product.ProductServiceInterface) *ProductHandler {
@@ -111,4 +113,38 @@ func (h *ProductHandler) Delete(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+}
+
+func (h *ProductHandler) UpdateStock(c *gin.Context) {
+	ctx := c.Request.Context()
+
+	id_ := c.Param("id")
+	id, err := strconv.Atoi(id_)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	var req model.StockMovementInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	err = h.stockMovementService.UpdateStock(ctx, id, req)
+	if err != nil {
+		if err.Error() == "product not found" {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		if err.Error() == "insufficient" {
+			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, "created")
 }
