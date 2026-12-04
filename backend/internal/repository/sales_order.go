@@ -76,3 +76,8 @@ func (a *SalesOrderRepository) LockFetchByID(ctx context.Context, ID uint) (data
 
 	return
 }
+
+func (a *SalesOrderRepository) FetchByID(ctx context.Context, ID uint) (data *model.SalesOrder, err error) {
+	err = a.db.WithContext(ctx).Preload("Items").First(&data, "id = ?", ID).Error
+	return
+}
