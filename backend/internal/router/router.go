@@ -9,6 +9,7 @@ import (
 func SetupRoutes(
 	r *gin.Engine,
 	productHandler *handler.ProductHandler,
+	orderHandler *handler.OrderHandler,
 ) {
 	api := r.Group("/api")
 
@@ -20,5 +21,10 @@ func SetupRoutes(
 		product.DELETE("/:id", productHandler.Delete)
 		product.POST("/:id/stock", productHandler.UpdateStock)
 		product.POST("/:id/movements", productHandler.FetchHistory)
+	}
+
+	order := api.Group("/orders")
+	{
+		order.POST("", orderHandler.AddOrder)
 	}
 }
