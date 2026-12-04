@@ -10,7 +10,6 @@ type SalesOrderItem struct {
 
 	OrderID uint       `gorm:"not null;index" json:"order_id"`
 	Order   SalesOrder `gorm:"foreignKey:OrderID;references:ID" json:"order"`
-	Product Product    `gorm:"foreignKey:SKU;references:SKU" json:"product"`
 }
 
 func (SalesOrderItem) TableName() string {
