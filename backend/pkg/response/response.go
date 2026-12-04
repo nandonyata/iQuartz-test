@@ -1,10 +1,3 @@
-// Package response is the single writer of the API response envelope
-// (Constitution IV): every request/response body is produced here —
-// `{"success":true,"data":...,"error":null}` or
-// `{"success":false,"data":null,"error":{"code","message","details"}}` —
-// with the LOCKED error-code → HTTP-status mapping of specs/001 contract
-// (errorStatuses). /health, /ping and /swagger are operational endpoints
-// outside the envelope.
 package response
 
 import (
