@@ -9,3 +9,8 @@ type Product struct {
 	Price    int    `gorm:"type:integer;not null;check:price >= 0" json:"price"`
 	IsActive bool   `gorm:"deafult:true;not null" json:"is_active"`
 }
+
+type ProductQuery struct {
+	Search string `form:"search", json:"search"`
+	PaginationRequest
+}

@@ -1,0 +1,19 @@
+package router
+
+import (
+	"iquartz/internal/handler"
+
+	"github.com/gin-gonic/gin"
+)
+
+func SetupRoutes(
+	r *gin.Engine,
+	productHandler *handler.ProductHandler,
+) {
+	api := r.Group("/api")
+
+	product := api.Group("/products")
+	{
+		product.GET("", productHandler.FetchList)
+	}
+}
