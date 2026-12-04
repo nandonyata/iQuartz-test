@@ -4,6 +4,7 @@ import (
 	"iquartz/internal/model"
 	"iquartz/internal/service/product"
 	"iquartz/internal/service/stock_movement"
+	"iquartz/pkg/response"
 	"net/http"
 	"strconv"
 
@@ -26,17 +27,17 @@ func (h *ProductHandler) FetchList(c *gin.Context) {
 
 	var query model.ProductQuery
 	if err := c.BindQuery(&query); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.Error(c, http.StatusBadRequest, err)
 		return
 	}
 
-	products, err := h.productService.FetchList(ctx, query)
+	pagination, err := h.productService.FetchList(ctx, query)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.Error(c, http.StatusBadRequest, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, products)
+	response.SuccessPagination(c, http.StatusOK, pagination.Data, int(pagination.TotalPage), query.GetLimit(), int(pagination.TotalData))
 }
 
 func (h *ProductHandler) Create(c *gin.Context) {
@@ -44,17 +45,17 @@ func (h *ProductHandler) Create(c *gin.Context) {
 
 	var req model.ProductInput
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.Error(c, http.StatusBadRequest, err)
 		return
 	}
 
 	err := h.productService.Create(ctx, req)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.Error(c, http.StatusBadRequest, err)
 		return
 	}
 
-	c.JSON(http.StatusCreated, nil)
+	response.Success(c, http.StatusCreated, "created")
 }
 
 func (h *ProductHandler) Update(c *gin.Context) {
@@ -63,28 +64,28 @@ func (h *ProductHandler) Update(c *gin.Context) {
 	id_ := c.Param("id")
 	id, err := strconv.Atoi(id_)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.Error(c, http.StatusBadRequest, err)
 		return
 	}
 
 	var req model.ProductUpdateInput
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.Error(c, http.StatusBadRequest, err)
 		return
 	}
 
 	err = h.productService.Update(ctx, id, req)
 	if err != nil {
 		if err.Error() == "product not found" {
-			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			response.Error(c, http.StatusNotFound, err)
 			return
 		}
 
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.Error(c, http.StatusBadRequest, err)
 		return
 	}
 
-	c.JSON(http.StatusCreated, nil)
+	response.Success(c, http.StatusOK, nil)
 }
 
 func (h *ProductHandler) Delete(c *gin.Context) {
@@ -93,26 +94,26 @@ func (h *ProductHandler) Delete(c *gin.Context) {
 	id_ := c.Param("id")
 	id, err := strconv.Atoi(id_)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.Error(c, http.StatusBadRequest, err)
 		return
 	}
 
 	err = h.productService.Delete(ctx, id)
 	if err != nil {
 		if err.Error() == "product has history" {
-			c.JSON(http.StatusConflict, gin.H{"error": "PRODUCT_HAS_HISTORY"})
+			response.Error(c, http.StatusConflict, err)
 			return
 		}
 		if err.Error() == "product not found" {
-			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			response.Error(c, http.StatusNotFound, err)
 			return
 		}
 
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.Error(c, http.StatusBadRequest, err)
 		return
 	}
 
-	c.JSON(http.StatusNoContent, nil)
+	response.Success(c, http.StatusNoContent, nil)
 }
 
 func (h *ProductHandler) UpdateStock(c *gin.Context) {
@@ -121,30 +122,30 @@ func (h *ProductHandler) UpdateStock(c *gin.Context) {
 	id_ := c.Param("id")
 	id, err := strconv.Atoi(id_)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.Error(c, http.StatusBadRequest, err)
 		return
 	}
 
 	var req model.StockMovementInput
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.Error(c, http.StatusBadRequest, err)
 		return
 	}
 
 	err = h.stockMovementService.UpdateStock(ctx, id, req)
 	if err != nil {
 		if err.Error() == "product not found" {
-			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			response.Error(c, http.StatusNotFound, err)
 			return
 		}
 		if err.Error() == "insufficient" {
-			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+			response.Error(c, http.StatusConflict, err)
 			return
 		}
 
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		response.Error(c, http.StatusBadRequest, err)
 		return
 	}
 
-	c.JSON(http.StatusCreated, "created")
+	response.Success(c, http.StatusCreated, "created")
 }
