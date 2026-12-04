@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"iquartz/internal/model"
 	"iquartz/internal/repository"
+	"iquartz/util.go"
 
 	"github.com/sirupsen/logrus"
 )
@@ -49,8 +50,17 @@ func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInp
 			productSKUs := make([]string, 0, len(in.Items))
 			qtyContainer := map[string]int{}
 			for i := 0; i < len(in.Items); i++ {
-				productSKUs = append(productSKUs, in.Items[i].SKU)
-				qtyContainer[in.Items[i].SKU] = in.Items[i].Qty
+				sku := in.Items[i].SKU
+				qty := in.Items[i].Qty
+				if util.IsEmptyString(sku) {
+					return errors.New("sku is required")
+				}
+				if qty < 0 {
+					return errors.New("invalid qty")
+				}
+
+				productSKUs = append(productSKUs, sku)
+				qtyContainer[sku] = qty
 			}
 
 			products, err := productRepository.LockFetchList(
@@ -163,7 +173,7 @@ func (s *SalesOrderService) CancelOrder(ctx context.Context, salesOrderID uint) 
 			stockMovementRepository repository.StockMovementRepositoryInterface,
 			salesOrderItemRepository repository.SalesOrderItemRepositoryInterface,
 		) error {
-			salesOrder, err := salesOrderRepository.FetchByID(ctx, salesOrderID)
+			salesOrder, err := salesOrderRepository.LockFetchByID(ctx, salesOrderID)
 			if err != nil {
 				s.logger.Error(ctx, "CancelOrder: Failed to fetch sales order", map[string]any{
 					"error": err,

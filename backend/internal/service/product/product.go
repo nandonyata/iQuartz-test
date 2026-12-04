@@ -119,6 +119,13 @@ func (s *ProductService) Create(ctx context.Context, in model.ProductInput) erro
 }
 
 func (s *ProductService) Update(ctx context.Context, id uint, in model.ProductUpdateInput) error {
+	if util.IsEmptyString(in.Name) {
+		return errors.New("name is required")
+	}
+	if in.Price <= 0 {
+		return errors.New("price is required")
+	}
+
 	// find
 	product, err := s.productRepository.FetchByID(ctx, id)
 	if err != nil {

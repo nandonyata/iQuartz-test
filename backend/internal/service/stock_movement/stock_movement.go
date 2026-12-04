@@ -45,6 +45,9 @@ func (s *StockMovementService) UpdateStock(ctx context.Context, productID uint, 
 	product.Stock -= in.Qty
 
 	// validations
+	if in.Qty < 0 {
+		return errors.New("invalid quantity")
+	}
 	if in.Type != "in" && in.Type != "out" {
 		return errors.New("invalid type")
 	}

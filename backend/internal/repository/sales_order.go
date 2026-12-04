@@ -5,6 +5,7 @@ import (
 	"iquartz/internal/model"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type SalesOrderRepositoryInterface interface {
@@ -19,7 +20,7 @@ type SalesOrderRepositoryInterface interface {
 			salesOrderItemRepository SalesOrderItemRepositoryInterface,
 		) error,
 	) error
-	FetchByID(ctx context.Context, ID uint) (data *model.SalesOrder, err error)
+	LockFetchByID(ctx context.Context, ID uint) (data *model.SalesOrder, err error)
 }
 
 type SalesOrderRepository struct {
@@ -67,6 +68,11 @@ func (a *SalesOrderRepository) Transaction(
 	})
 }
 
-func (a *SalesOrderRepository) FetchByID(ctx context.Context, ID uint) (data *model.SalesOrder, err error) {
-	return data, a.db.WithContext(ctx).Preload("Items").First(&data, "id = ?", ID).Error
+func (a *SalesOrderRepository) LockFetchByID(ctx context.Context, ID uint) (data *model.SalesOrder, err error) {
+	err = a.db.WithContext(ctx).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Preload("Items").
+		First(&data, "id = ?", ID).Error
+
+	return
 }

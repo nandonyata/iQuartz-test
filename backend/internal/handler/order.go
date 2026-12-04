@@ -74,11 +74,6 @@ func (h *OrderHandler) FetchOrderDetail(c *gin.Context) {
 
 	salesOrder, err := h.salesOrderService.FetchOrderDetail(ctx, uint(id))
 	if err != nil {
-		if err.Error() == "already_cancelled" {
-			response.Error(c, http.StatusConflict, err)
-			return
-		}
-
 		response.Error(c, http.StatusBadRequest, err)
 		return
 	}

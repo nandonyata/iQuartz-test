@@ -23,7 +23,7 @@ type ProductDTO struct {
 }
 
 type ProductQuery struct {
-	Search string `form:"search", json:"search"`
+	Search string `form:"search" json:"search"`
 	PaginationRequest
 }
 
