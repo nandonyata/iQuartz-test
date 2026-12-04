@@ -12,9 +12,16 @@ import (
 )
 
 type Envelope struct {
-	Success bool   `json:"success"`
-	Data    any    `json:"data"`
-	Error   *error `json:"error"`
+	Success bool      `json:"success"`
+	Data    any       `json:"data"`
+	Error   *APIError `json:"error"`
+}
+
+type APIError struct {
+	Code      string `json:"code"`
+	Message   string `json:"message"`
+	SKU       string `json:"sku,omitempty"`
+	Available *int   `json:"available,omitempty"`
 }
 
 type EnvelopePagination struct {
@@ -33,9 +40,29 @@ func SuccessPagination(c *gin.Context, status int, data any, page, limit, total 
 }
 
 func Error(c *gin.Context, status int, err error) {
+	ErrorWithCode(c, status, "REQUEST_ERROR", err.Error())
+}
+
+func ErrorWithCode(c *gin.Context, status int, code, message string) {
 	c.JSON(status, Envelope{
 		Success: false,
 		Data:    nil,
-		Error:   &err,
+		Error: &APIError{
+			Code:    code,
+			Message: message,
+		},
+	})
+}
+
+func InsufficientStock(c *gin.Context, sku string, available int) {
+	c.JSON(409, Envelope{
+		Success: false,
+		Data:    nil,
+		Error: &APIError{
+			Code:      "INSUFFICIENT_STOCK",
+			Message:   "insufficient stock",
+			SKU:       sku,
+			Available: &available,
+		},
 	})
 }

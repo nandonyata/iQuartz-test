@@ -22,6 +22,15 @@ type SalesOrderService struct {
 	salesOrderRepository repository.SalesOrderRepositoryInterface
 }
 
+type InsufficientStockError struct {
+	SKU       string
+	Available int
+}
+
+func (e *InsufficientStockError) Error() string {
+	return fmt.Sprintf("insufficient stock for sku %s", e.SKU)
+}
+
 func NewSalesOrderService(
 	logger *logrus.Logger,
 	salesOrderRepository repository.SalesOrderRepositoryInterface,
@@ -38,6 +47,29 @@ func NewSalesOrderService(
 func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInput) (*model.SalesOrder, error) {
 	var salesOrder *model.SalesOrder
 
+	if len(in.Items) == 0 {
+		return nil, errors.New("items are required")
+	}
+
+	productSKUs := make([]string, 0, len(in.Items))
+	qtyContainer := make(map[string]int, len(in.Items))
+	for i := 0; i < len(in.Items); i++ {
+		sku := in.Items[i].SKU
+		qty := in.Items[i].Qty
+		if util.IsEmptyString(sku) {
+			return nil, errors.New("sku is required")
+		}
+		if qty <= 0 {
+			return nil, fmt.Errorf("qty for sku %s must be greater than zero", sku)
+		}
+		if _, exists := qtyContainer[sku]; exists {
+			return nil, fmt.Errorf("duplicate sku: %s", sku)
+		}
+
+		productSKUs = append(productSKUs, sku)
+		qtyContainer[sku] = qty
+	}
+
 	err := s.salesOrderRepository.Transaction(
 		ctx,
 		func(
@@ -46,23 +78,6 @@ func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInp
 			stockMovementRepository repository.StockMovementRepositoryInterface,
 			salesOrderItemRepository repository.SalesOrderItemRepositoryInterface,
 		) error {
-			// validate products
-			productSKUs := make([]string, 0, len(in.Items))
-			qtyContainer := map[string]int{}
-			for i := 0; i < len(in.Items); i++ {
-				sku := in.Items[i].SKU
-				qty := in.Items[i].Qty
-				if util.IsEmptyString(sku) {
-					return errors.New("sku is required")
-				}
-				if qty < 0 {
-					return errors.New("invalid qty")
-				}
-
-				productSKUs = append(productSKUs, sku)
-				qtyContainer[sku] = qty
-			}
-
 			products, err := productRepository.LockFetchList(
 				ctx,
 				productRepository.WithIsActive(true),
@@ -75,8 +90,14 @@ func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInp
 				return err
 			}
 
-			if len(products) != len(in.Items) {
-				return errors.New("some products not found or might be inactive")
+			productsBySKU := make(map[string]model.Product, len(products))
+			for i := 0; i < len(products); i++ {
+				productsBySKU[products[i].SKU] = products[i]
+			}
+			for i := 0; i < len(productSKUs); i++ {
+				if _, exists := productsBySKU[productSKUs[i]]; !exists {
+					return fmt.Errorf("unknown or inactive sku: %s", productSKUs[i])
+				}
 			}
 
 			// calculate
@@ -93,7 +114,7 @@ func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInp
 				}
 
 				if qty > products[i].Stock {
-					return fmt.Errorf("qty for product %s is exceeding it's stock", sku)
+					return &InsufficientStockError{SKU: sku, Available: products[i].Stock}
 				}
 
 				products[i].Stock -= qty

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"iquartz/internal/model"
 	"iquartz/internal/service/orders"
 	"iquartz/pkg/response"
@@ -8,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type OrderHandler struct {
@@ -31,6 +33,12 @@ func (h *OrderHandler) AddOrder(c *gin.Context) {
 
 	salesOrder, err := h.salesOrderService.AddOrder(ctx, req)
 	if err != nil {
+		var insufficientStock *orders.InsufficientStockError
+		if errors.As(err, &insufficientStock) {
+			response.InsufficientStock(c, insufficientStock.SKU, insufficientStock.Available)
+			return
+		}
+
 		response.Error(c, http.StatusBadRequest, err)
 		return
 	}
@@ -74,7 +82,12 @@ func (h *OrderHandler) FetchOrderDetail(c *gin.Context) {
 
 	salesOrder, err := h.salesOrderService.FetchOrderDetail(ctx, uint(id))
 	if err != nil {
-		response.Error(c, http.StatusBadRequest, err)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			response.ErrorWithCode(c, http.StatusNotFound, "ORDER_NOT_FOUND", "order not found")
+			return
+		}
+
+		response.ErrorWithCode(c, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to fetch order")
 		return
 	}
 
