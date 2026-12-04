@@ -16,8 +16,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/bytedance/gopkg/util/logger"
 	"github.com/gin-gonic/gin"
+
 	"github.com/sirupsen/logrus"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -158,6 +158,7 @@ func main() {
 
 	shutdown(
 		ctx,
+		log,
 		cfg,
 		db,
 	)
@@ -167,21 +168,21 @@ func main() {
 
 func shutdown(
 	ctx context.Context,
-	log logger.Logger,
+	logger *logrus.Logger,
 	cfg *config.Config,
 	db *gorm.DB,
 ) {
-	log.Info(ctx, "Shutdown: running cleanup tasks...")
+	logger.Info(ctx, "Shutdown: running cleanup tasks...")
 
 	// Close database connection if we had one
 	if db != nil {
 		if sqlDB, err := db.DB(); err == nil {
-			log.Info(ctx, "Closing database connection...")
+			logger.Info(ctx, "Closing database connection...")
 			if err := sqlDB.Close(); err != nil {
-				log.Error(ctx, "Shutdown: Database connection close error", map[string]interface{}{"error": err.Error()})
+				logger.Error(ctx, "Shutdown: Database connection close error", map[string]interface{}{"error": err.Error()})
 			}
 		}
 	}
 
-	log.Info(ctx, "Shutdown: all cleanup tasks completed")
+	logger.Info(ctx, "Shutdown: all cleanup tasks completed")
 }
