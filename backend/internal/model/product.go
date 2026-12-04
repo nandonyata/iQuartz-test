@@ -12,7 +12,7 @@ type Product struct {
 	Name     string `gorm:"type:text;not null" json:"name"`
 	Price    int    `gorm:"type:integer;not null;check:price >= 0" json:"price"`
 	Stock    int    `gorm:"type:integer;not null;check:stock >= 0" json:"stock"`
-	IsActive bool   `gorm:"deafult:true;not null" json:"is_active"`
+	IsActive bool   `gorm:"default:true;not null" json:"is_active"`
 
 	StockMovements []StockMovement `json:"stock_movements"`
 }
