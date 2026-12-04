@@ -10,6 +10,7 @@ type StockMovement struct {
 
 	ProductID uint     `gorm:"not null;index" json:"product_id"`
 	Product   *Product `gorm:"foreignKey:ProductID;references:ID;OnDelete:CASCADE;" json:"product"`
+	OrderID   *uint    `json:"-"`
 }
 
 func (*StockMovement) TableName() string {

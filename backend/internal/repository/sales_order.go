@@ -13,6 +13,7 @@ type SalesOrderRepositoryInterface interface {
 	Transaction(
 		ctx context.Context,
 		fn func(
+			salesOrderRepository SalesOrderRepositoryInterface,
 			productRepository ProductRepositoryInterface,
 			stockMovementRepository StockMovementRepositoryInterface,
 			salesOrderItemRepository SalesOrderItemRepositoryInterface,
@@ -33,12 +34,18 @@ func NewSalesOrderRepository(db *gorm.DB) SalesOrderRepositoryInterface {
 func (a *SalesOrderRepository) Transaction(
 	ctx context.Context,
 	fn func(
+		salesOrderRepository SalesOrderRepositoryInterface,
 		productRepository ProductRepositoryInterface,
 		stockMovementRepository StockMovementRepositoryInterface,
 		salesOrderItemRepository SalesOrderItemRepositoryInterface,
 	) error,
 ) error {
 	return a.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		salesOrderRepo := &SalesOrderRepository{
+			BaseAction: BaseAction[model.SalesOrder]{
+				db: tx,
+			},
+		}
 		productRepo := &ProductRepository{
 			BaseAction: BaseAction[model.Product]{
 				db: tx,
@@ -55,6 +62,6 @@ func (a *SalesOrderRepository) Transaction(
 			},
 		}
 
-		return fn(productRepo, stockMovementRepo, salesOrderItemRepo)
+		return fn(salesOrderRepo, productRepo, stockMovementRepo, salesOrderItemRepo)
 	})
 }

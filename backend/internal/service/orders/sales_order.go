@@ -12,6 +12,7 @@ import (
 
 type SalesOrderServiceInterface interface {
 	AddOrder(ctx context.Context, in model.SalesOrderInput) (*model.SalesOrder, error)
+	CancelOrder(ctx context.Context, salesOrderID uint) error
 }
 
 type SalesOrderService struct {
@@ -35,6 +36,7 @@ func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInp
 	err := s.salesOrderRepository.Transaction(
 		ctx,
 		func(
+			salesOrderRepository repository.SalesOrderRepositoryInterface,
 			productRepository repository.ProductRepositoryInterface,
 			stockMovementRepository repository.StockMovementRepositoryInterface,
 			salesOrderItemRepository repository.SalesOrderItemRepositoryInterface,
@@ -87,6 +89,7 @@ func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInp
 					Qty:       qty,
 					Note:      nil,
 					ProductID: products[i].ID,
+					// OrderID:
 				})
 
 				salesOrderItems = append(salesOrderItems, model.SalesOrderItem{
@@ -102,7 +105,7 @@ func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInp
 				Status:   "CREATED",
 				Total:    totalPrice,
 			}
-			if err := s.salesOrderRepository.Save(ctx, salesOrder); err != nil {
+			if err := salesOrderRepository.Save(ctx, salesOrder); err != nil {
 				s.logger.Error(ctx, "AddOrder: Failed to create sales order", map[string]any{
 					"error": err,
 				})
@@ -127,6 +130,9 @@ func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInp
 				return err
 			}
 
+			for i := 0; i < len(stockMovements); i++ {
+				stockMovements[i].OrderID = &salesOrder.ID
+			}
 			if err := stockMovementRepository.CreateBulk(ctx, stockMovements); err != nil {
 				s.logger.Error(ctx, "AddOrder: Failed to bulk create stock movements", map[string]any{
 					"error": err,
@@ -139,4 +145,64 @@ func (s *SalesOrderService) AddOrder(ctx context.Context, in model.SalesOrderInp
 	)
 
 	return salesOrder, err
+}
+
+func (s *SalesOrderService) CancelOrder(ctx context.Context, salesOrderID uint) error {
+	return s.salesOrderRepository.Transaction(
+		ctx,
+		func(
+			salesOrderRepository repository.SalesOrderRepositoryInterface,
+			productRepository repository.ProductRepositoryInterface,
+			stockMovementRepository repository.StockMovementRepositoryInterface,
+			salesOrderItemRepository repository.SalesOrderItemRepositoryInterface,
+		) error {
+			salesOrder, err := salesOrderRepository.FetchByID(ctx, salesOrderID)
+			if err != nil {
+				s.logger.Error(ctx, "CancelOrder: Failed to fetch products", map[string]any{
+					"error": err,
+					"id":    salesOrder,
+				})
+				return err
+			}
+
+			if salesOrder.Status == "CANCELLED" {
+				return errors.New("already_cancelled")
+			}
+
+			salesOrder.Status = "CANCELLED"
+			if err := salesOrderRepository.Save(ctx, salesOrder); err != nil {
+				s.logger.Error(ctx, "CancelOrder: Failed to update sales order", map[string]any{
+					"error": err,
+				})
+				return err
+			}
+
+			stockMovements, err := stockMovementRepository.FetchList(
+				ctx,
+				stockMovementRepository.WithPreloadProduct(),
+				stockMovementRepository.WithOrderID(salesOrder.ID),
+			)
+			if err != nil {
+				s.logger.Error(ctx, "CancelOrder: Failed to fetch stock movements", map[string]any{
+					"error": err,
+				})
+				return err
+			}
+
+			productsContainer := make([]model.Product, 0, len(stockMovements))
+			for i := 0; i < len(stockMovements); i++ {
+				product := stockMovements[i].Product
+				product.Stock += stockMovements[i].Qty
+				productsContainer = append(productsContainer, *product)
+			}
+			if err := productRepository.BulkUpdateStock(ctx, productsContainer); err != nil {
+				s.logger.Error(ctx, "CancelOrder: Failed to restore product stocks", map[string]any{
+					"error": err,
+				})
+				return err
+			}
+
+			return nil
+		},
+	)
 }

@@ -12,6 +12,8 @@ type StockMovementRepositoryInterface interface {
 	UpdateStockWithProduct(ctx context.Context, product *model.Product, stockMovement *model.StockMovement) error
 
 	WithProductID(productID uint) BaseFilter
+	WithOrderID(orderID uint) BaseFilter
+	WithPreloadProduct() BaseFilter
 }
 
 type StockMovementRepository struct {
@@ -41,5 +43,17 @@ func (a *StockMovementRepository) UpdateStockWithProduct(ctx context.Context, pr
 func (a *StockMovementRepository) WithProductID(productID uint) BaseFilter {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("product_id = ?", productID)
+	}
+}
+
+func (a *StockMovementRepository) WithOrderID(orderID uint) BaseFilter {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("order_id = ?", orderID)
+	}
+}
+
+func (a *StockMovementRepository) WithPreloadProduct() BaseFilter {
+	return func(q *gorm.DB) *gorm.DB {
+		return q.Preload("Product")
 	}
 }

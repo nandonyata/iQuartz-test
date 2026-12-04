@@ -5,6 +5,7 @@ import (
 	"iquartz/internal/service/orders"
 	"iquartz/pkg/response"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
@@ -35,4 +36,28 @@ func (h *OrderHandler) AddOrder(c *gin.Context) {
 	}
 
 	response.Success(c, http.StatusCreated, salesOrder)
+}
+
+func (h *OrderHandler) CancelOrder(c *gin.Context) {
+	ctx := c.Request.Context()
+
+	id_ := c.Param("id")
+	id, err := strconv.Atoi(id_)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, err)
+		return
+	}
+
+	err = h.salesOrderService.CancelOrder(ctx, uint(id))
+	if err != nil {
+		if err.Error() == "already_cancelled" {
+			response.Error(c, http.StatusConflict, err)
+			return
+		}
+
+		response.Error(c, http.StatusBadRequest, err)
+		return
+	}
+
+	response.Success(c, http.StatusOK, "success cancelling order")
 }
