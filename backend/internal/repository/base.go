@@ -10,13 +10,13 @@ import (
 type BaseActionInterface[T any] interface {
 	CreateBulk(ctx context.Context, data []T) error
 	Save(ctx context.Context, data *T) error
-	FetchByID(ctx context.Context, ID uint) (data *T, err error)
+	FetchByID(ctx context.Context, ID int) (data *T, err error)
 	FetchList(ctx context.Context, filters ...BaseFilter) (data []T, err error)
 	Count(ctx context.Context, filter ...BaseFilter) (total int64, err error)
 	Delete(ctx context.Context, data *T) error
 	HardDelete(ctx context.Context, data *T) error
 
-	WithIDs(ids ...uint) BaseFilter
+	WithIDs(ids ...int) BaseFilter
 	WithPagination(data model.PaginationRequest) func(db *gorm.DB) *gorm.DB
 }
 
@@ -28,7 +28,7 @@ type BaseAction[T any] struct {
 
 // filters
 
-func (a BaseAction[T]) WithIDs(ids ...uint) BaseFilter {
+func (a BaseAction[T]) WithIDs(ids ...int) BaseFilter {
 	return func(q *gorm.DB) *gorm.DB {
 		return q.Where("id IN (?)", ids)
 	}
@@ -50,7 +50,7 @@ func (a BaseAction[T]) Save(ctx context.Context, data *T) error {
 	return a.db.WithContext(ctx).Save(&data).Error
 }
 
-func (a BaseAction[T]) FetchByID(ctx context.Context, ID uint) (data *T, err error) {
+func (a BaseAction[T]) FetchByID(ctx context.Context, ID int) (data *T, err error) {
 	return data, a.db.WithContext(ctx).First(&data, "id = ?", ID).Error
 }
 

@@ -4,6 +4,7 @@ import (
 	"iquartz/internal/model"
 	"iquartz/internal/service/product"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
@@ -46,6 +47,31 @@ func (h *ProductHandler) Create(c *gin.Context) {
 	}
 
 	err := h.productService.Create(ctx, req)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, nil)
+}
+
+func (h *ProductHandler) Update(c *gin.Context) {
+	ctx := c.Request.Context()
+
+	id_ := c.Param("id")
+	id, err := strconv.Atoi(id_)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	var req model.ProductUpdateInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	err = h.productService.Update(ctx, id, req)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return

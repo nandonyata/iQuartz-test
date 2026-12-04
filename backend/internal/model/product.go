@@ -31,3 +31,8 @@ type ProductInput struct {
 	Name  string `json:"name" binding:"required"`
 	Price int    `json:"price" binding:"required"`
 }
+
+type ProductUpdateInput struct {
+	Name  string `json:"name" binding:"required"`
+	Price int    `json:"price" binding:"required"`
+}

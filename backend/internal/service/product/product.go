@@ -14,6 +14,7 @@ import (
 type ProductServiceInterface interface {
 	FetchList(ctx context.Context, query model.ProductQuery) (*model.PaginationResponse[model.ProductDTO], error)
 	Create(ctx context.Context, in model.ProductInput) error
+	Update(ctx context.Context, id int, in model.ProductUpdateInput) error
 }
 
 type ProductService struct {
@@ -104,6 +105,30 @@ func (s *ProductService) Create(ctx context.Context, in model.ProductInput) erro
 	}
 	if err := s.productRepository.Save(ctx, &product); err != nil {
 		s.logger.Error(ctx, "Create: Failed to save product", map[string]any{
+			"error": err,
+		})
+		return errors.New("error saving product")
+	}
+
+	return nil
+}
+
+func (s *ProductService) Update(ctx context.Context, id int, in model.ProductUpdateInput) error {
+	// find
+	product, err := s.productRepository.FetchByID(ctx, id)
+	if err != nil {
+		s.logger.Error(ctx, "Update: Failed to find product", map[string]any{
+			"id":    id,
+			"error": err,
+		})
+		return errors.New("product not found")
+	}
+
+	// update
+	product.Name = in.Name
+	product.Price = in.Price
+	if err := s.productRepository.Save(ctx, product); err != nil {
+		s.logger.Error(ctx, "Update: Failed to save product", map[string]any{
 			"error": err,
 		})
 		return errors.New("error saving product")

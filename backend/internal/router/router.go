@@ -16,5 +16,6 @@ func SetupRoutes(
 	{
 		product.GET("", productHandler.FetchList)
 		product.POST("", productHandler.Create)
+		product.PUT("/:id", productHandler.Update)
 	}
 }
