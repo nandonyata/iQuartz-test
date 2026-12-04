@@ -71,7 +71,7 @@ func main() {
 	}
 
 	if err != nil {
-		log.Fatal(ctx, "Failed to connect to database", map[string]interface{}{"error": err.Error()})
+		log.Fatal(ctx, "Failed to connect to database", map[string]any{"error": err.Error()})
 		panic(err)
 	} else {
 		log.Info(ctx, "Database connected successfully")
@@ -83,7 +83,7 @@ func main() {
 			&model.SalesOrder{},
 			&model.SalesOrderItem{},
 		); err != nil {
-			log.Error(ctx, "Failed to auto migrate database", map[string]interface{}{"error": err.Error()})
+			log.Error(ctx, "Failed to auto migrate database", map[string]any{"error": err.Error()})
 			panic(err)
 		} else {
 			log.Info(ctx, "Database auto migration completed")
@@ -105,7 +105,7 @@ func main() {
 		start := time.Now()
 		c.Next()
 		duration := time.Since(start)
-		log.Info(c.Request.Context(), "HTTP Request", map[string]interface{}{
+		log.Info(c.Request.Context(), "HTTP Request", map[string]any{
 			"method":     c.Request.Method,
 			"path":       c.Request.URL.Path,
 			"status":     c.Writer.Status(),
@@ -179,7 +179,7 @@ func shutdown(
 		if sqlDB, err := db.DB(); err == nil {
 			logger.Info(ctx, "Closing database connection...")
 			if err := sqlDB.Close(); err != nil {
-				logger.Error(ctx, "Shutdown: Database connection close error", map[string]interface{}{"error": err.Error()})
+				logger.Error(ctx, "Shutdown: Database connection close error", map[string]any{"error": err.Error()})
 			}
 		}
 	}
