@@ -101,12 +101,16 @@ func (s *ProductService) Create(ctx context.Context, in model.ProductInput) erro
 	if in.Price <= 0 {
 		return errors.New("price is required and negative value is not allowed")
 	}
+	if in.Stock < 0 {
+		return errors.New("stock cannot be negative")
+	}
 
 	product := model.Product{
-		SKU:   in.SKU,
-		Name:  in.Name,
-		Stock: in.Stock,
-		Price: in.Price,
+		SKU:      in.SKU,
+		Name:     in.Name,
+		Stock:    in.Stock,
+		Price:    in.Price,
+		IsActive: true,
 	}
 	if err := s.productRepository.Save(ctx, &product); err != nil {
 		s.logger.Error(ctx, "Create: Failed to save product", map[string]any{
