@@ -149,3 +149,22 @@ func (h *ProductHandler) UpdateStock(c *gin.Context) {
 
 	response.Success(c, http.StatusCreated, "created")
 }
+
+func (h *ProductHandler) FetchHistory(c *gin.Context) {
+	ctx := c.Request.Context()
+
+	id_ := c.Param("id")
+	id, err := strconv.Atoi(id_)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, err)
+		return
+	}
+
+	histories, err := h.stockMovementService.FetchHistoryList(ctx, id)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, err)
+		return
+	}
+
+	response.Success(c, http.StatusOK, histories)
+}
