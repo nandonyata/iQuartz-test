@@ -73,6 +73,11 @@ func (h *ProductHandler) Update(c *gin.Context) {
 
 	err = h.productService.Update(ctx, id, req)
 	if err != nil {
+		if err.Error() == "product not found" {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
