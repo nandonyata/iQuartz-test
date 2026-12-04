@@ -15,20 +15,24 @@ type ProductServiceInterface interface {
 	FetchList(ctx context.Context, query model.ProductQuery) (*model.PaginationResponse[model.ProductDTO], error)
 	Create(ctx context.Context, in model.ProductInput) error
 	Update(ctx context.Context, id int, in model.ProductUpdateInput) error
+	Delete(ctx context.Context, id int) error
 }
 
 type ProductService struct {
-	logger            *logrus.Logger
-	productRepository repository.ProductRepositoryInterface
+	logger                  *logrus.Logger
+	productRepository       repository.ProductRepositoryInterface
+	stockMovementRepository repository.StockMovementRepositoryInterface
 }
 
 func NewProductService(
 	logger *logrus.Logger,
 	productRepository repository.ProductRepositoryInterface,
+	stockMovementRepository repository.StockMovementRepositoryInterface,
 ) ProductServiceInterface {
 	return &ProductService{
-		logger:            logger,
-		productRepository: productRepository,
+		logger:                  logger,
+		productRepository:       productRepository,
+		stockMovementRepository: stockMovementRepository,
 	}
 }
 
@@ -132,6 +136,43 @@ func (s *ProductService) Update(ctx context.Context, id int, in model.ProductUpd
 			"error": err,
 		})
 		return errors.New("error saving product")
+	}
+
+	return nil
+}
+
+func (s *ProductService) Delete(ctx context.Context, id int) error {
+	// find
+	product, err := s.productRepository.FetchByID(ctx, id)
+	if err != nil {
+		s.logger.Error(ctx, "Delete: Failed to find product", map[string]any{
+			"id":    id,
+			"error": err,
+		})
+		return errors.New("product not found")
+	}
+
+	// check movements
+	stockMovementCount, err := s.stockMovementRepository.Count(ctx, s.stockMovementRepository.WithProductID(int(product.ID)))
+	if err != nil {
+		s.logger.Error(ctx, "Delete: Failed to count stock movement", map[string]any{
+			"id":    id,
+			"error": err,
+		})
+		return errors.New("failed to count history")
+	}
+
+	if stockMovementCount > 0 {
+		return errors.New("product has history")
+	}
+
+	// delete
+	if err := s.productRepository.Delete(ctx, product); err != nil {
+		s.logger.Error(ctx, "Delete: Failed to count stock movement", map[string]any{
+			"id":    id,
+			"error": err,
+		})
+		return errors.New("failed to delete product")
 	}
 
 	return nil

@@ -116,8 +116,9 @@ func main() {
 
 	// Dependency Injection
 	productRepository := repository.NewProductRepository(db)
+	stockMovementRepository := repository.NewStockMovementRepository(db)
 
-	productService := product.NewProductService(log, productRepository)
+	productService := product.NewProductService(log, productRepository, stockMovementRepository)
 
 	productHandler := handler.NewProductHandler(productService)
 
@@ -159,7 +160,6 @@ func main() {
 	shutdown(
 		ctx,
 		log,
-		cfg,
 		db,
 	)
 
@@ -169,7 +169,6 @@ func main() {
 func shutdown(
 	ctx context.Context,
 	logger *logrus.Logger,
-	cfg *config.Config,
 	db *gorm.DB,
 ) {
 	logger.Info(ctx, "Shutdown: running cleanup tasks...")

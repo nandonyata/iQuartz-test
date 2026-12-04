@@ -84,3 +84,31 @@ func (h *ProductHandler) Update(c *gin.Context) {
 
 	c.JSON(http.StatusCreated, nil)
 }
+
+func (h *ProductHandler) Delete(c *gin.Context) {
+	ctx := c.Request.Context()
+
+	id_ := c.Param("id")
+	id, err := strconv.Atoi(id_)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	err = h.productService.Delete(ctx, id)
+	if err != nil {
+		if err.Error() == "product has history" {
+			c.JSON(http.StatusConflict, gin.H{"error": "PRODUCT_HAS_HISTORY"})
+			return
+		}
+		if err.Error() == "product not found" {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusNoContent, nil)
+}
