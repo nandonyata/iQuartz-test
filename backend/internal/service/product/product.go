@@ -2,6 +2,7 @@ package product
 
 import (
 	"context"
+	"errors"
 	"iquartz/internal/model"
 	"iquartz/internal/repository"
 	"iquartz/util.go"
@@ -12,6 +13,7 @@ import (
 
 type ProductServiceInterface interface {
 	FetchList(ctx context.Context, query model.ProductQuery) (*model.PaginationResponse[model.ProductDTO], error)
+	Create(ctx context.Context, in model.ProductInput) error
 }
 
 type ProductService struct {
@@ -81,4 +83,31 @@ func (s *ProductService) toDTO(ctx context.Context, product model.Product) model
 		Product:        product,
 		LastMovementAt: movement,
 	}
+}
+
+func (s *ProductService) Create(ctx context.Context, in model.ProductInput) error {
+	// validation
+	if util.IsEmptyString(in.Name) {
+		return errors.New("name is required")
+	}
+	if util.IsEmptyString(in.SKU) {
+		return errors.New("sku is required")
+	}
+	if in.Price <= 0 {
+		return errors.New("price is required and negative value is not allowed")
+	}
+
+	product := model.Product{
+		SKU:   in.SKU,
+		Name:  in.Name,
+		Price: in.Price,
+	}
+	if err := s.productRepository.Save(ctx, &product); err != nil {
+		s.logger.Error(ctx, "Create: Failed to save product", map[string]any{
+			"error": err,
+		})
+		return errors.New("error saving product")
+	}
+
+	return nil
 }

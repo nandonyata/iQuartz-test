@@ -15,5 +15,6 @@ func SetupRoutes(
 	product := api.Group("/products")
 	{
 		product.GET("", productHandler.FetchList)
+		product.POST("", productHandler.Create)
 	}
 }

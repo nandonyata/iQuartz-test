@@ -35,3 +35,21 @@ func (h *ProductHandler) FetchList(c *gin.Context) {
 
 	c.JSON(http.StatusOK, products)
 }
+
+func (h *ProductHandler) Create(c *gin.Context) {
+	ctx := c.Request.Context()
+
+	var req model.ProductInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	err := h.productService.Create(ctx, req)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, nil)
+}

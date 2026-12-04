@@ -25,3 +25,9 @@ type ProductQuery struct {
 	Search string `form:"search", json:"search"`
 	PaginationRequest
 }
+
+type ProductInput struct {
+	SKU   string `json:"sku" binding:"required"`
+	Name  string `json:"name" binding:"required"`
+	Price int    `json:"price" binding:"required"`
+}
