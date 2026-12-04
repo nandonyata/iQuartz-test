@@ -13,6 +13,7 @@ import (
 type SalesOrderServiceInterface interface {
 	AddOrder(ctx context.Context, in model.SalesOrderInput) (*model.SalesOrder, error)
 	CancelOrder(ctx context.Context, salesOrderID uint) error
+	FetchOrderDetail(ctx context.Context, salesOrderID uint) (*model.SalesOrder, error)
 }
 
 type SalesOrderService struct {
@@ -158,7 +159,7 @@ func (s *SalesOrderService) CancelOrder(ctx context.Context, salesOrderID uint) 
 		) error {
 			salesOrder, err := salesOrderRepository.FetchByID(ctx, salesOrderID)
 			if err != nil {
-				s.logger.Error(ctx, "CancelOrder: Failed to fetch products", map[string]any{
+				s.logger.Error(ctx, "CancelOrder: Failed to fetch sales order", map[string]any{
 					"error": err,
 					"id":    salesOrder,
 				})
@@ -205,4 +206,17 @@ func (s *SalesOrderService) CancelOrder(ctx context.Context, salesOrderID uint) 
 			return nil
 		},
 	)
+}
+
+func (s *SalesOrderService) FetchOrderDetail(ctx context.Context, salesOrderID uint) (*model.SalesOrder, error) {
+	salesOrder, err := s.salesOrderRepository.FetchByID(ctx, salesOrderID)
+	if err != nil {
+		s.logger.Error(ctx, "FetchOrderDetail: Failed to fetch sales order", map[string]any{
+			"error": err,
+			"id":    salesOrder,
+		})
+		return nil, err
+	}
+
+	return salesOrder, nil
 }

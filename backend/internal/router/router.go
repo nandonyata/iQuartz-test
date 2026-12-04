@@ -26,6 +26,7 @@ func SetupRoutes(
 	order := api.Group("/orders")
 	{
 		order.POST("", orderHandler.AddOrder)
+		order.GET("/:id", orderHandler.FetchOrderDetail)
 		order.POST("/:id/cancel", orderHandler.CancelOrder)
 	}
 }
