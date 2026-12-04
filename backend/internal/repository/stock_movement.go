@@ -25,7 +25,7 @@ func NewStockMovementRepository(db *gorm.DB) StockMovementRepositoryInterface {
 }
 
 func (a *StockMovementRepository) UpdateStockWithProduct(ctx context.Context, product *model.Product, stockMovement *model.StockMovement) error {
-	a.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return a.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Save(product).Error; err != nil {
 			return err
 		}
