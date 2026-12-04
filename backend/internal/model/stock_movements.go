@@ -1,7 +1,9 @@
 package model
 
+import "gorm.io/gorm"
+
 type StockMovement struct {
-	BaseModel
+	gorm.Model
 	Type string  `gorm:"type:text;not null;check:chk_stock_movements_type,type IN ('in','out')"`
 	Qty  int     `gorm:"not null;check:chk_stock_movements_qty,qty > 0"`
 	Note *string `gorm:"type:text"`

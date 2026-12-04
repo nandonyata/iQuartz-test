@@ -1,7 +1,9 @@
 package model
 
+import "gorm.io/gorm"
+
 type Product struct {
-	BaseModel
+	gorm.Model
 	SKU      string `gorm:"type:text;unique;not null" json:"sku"`
 	Name     string `gorm:"type:text;not null" json:"name"`
 	Price    int    `gorm:"type:integer;not null;check:price >= 0" json:"price"`

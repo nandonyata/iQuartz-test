@@ -1,6 +1,10 @@
 package model
 
-import "time"
+import (
+	"time"
+
+	"gorm.io/gorm"
+)
 
 const (
 	OrderCreated   = "CREATED"
@@ -8,7 +12,7 @@ const (
 )
 
 type SalesOrder struct {
-	BaseModel
+	gorm.Model
 	Customer    string     `gorm:"type:text;not null"`
 	Status      string     `gorm:"type:text;not null;default:'CREATED';check:chk_sales_orders_status,status IN ('CREATED','CANCELLED')"`
 	Total       int        `gorm:"not null"`
@@ -22,7 +26,7 @@ func (SalesOrder) TableName() string {
 }
 
 type SalesOrderItem struct {
-	BaseModel
+	gorm.Model
 	SKU       string `gorm:"type:text;not null;index"`
 	Qty       int    `gorm:"not null;check:chk_sales_order_items_qty,qty > 0"`
 	UnitPrice int    `gorm:"not null"`
