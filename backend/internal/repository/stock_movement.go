@@ -2,14 +2,18 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"iquartz/internal/model"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
+
+var ErrInsufficientStock = errors.New("insufficient stock")
 
 type StockMovementRepositoryInterface interface {
 	BaseActionInterface[model.StockMovement]
-	UpdateStockWithProduct(ctx context.Context, product *model.Product, stockMovement *model.StockMovement) error
+	UpdateStockWithProduct(ctx context.Context, productID uint, stockMovement *model.StockMovement) error
 
 	WithProductID(productID uint) BaseFilter
 	WithOrderID(orderID uint) BaseFilter
@@ -26,9 +30,23 @@ func NewStockMovementRepository(db *gorm.DB) StockMovementRepositoryInterface {
 	}
 }
 
-func (a *StockMovementRepository) UpdateStockWithProduct(ctx context.Context, product *model.Product, stockMovement *model.StockMovement) error {
+func (a *StockMovementRepository) UpdateStockWithProduct(ctx context.Context, productID uint, stockMovement *model.StockMovement) error {
 	return a.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Save(product).Error; err != nil {
+		var product model.Product
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&product, "id = ?", productID).Error; err != nil {
+			return err
+		}
+
+		if stockMovement.Type == "in" {
+			product.Stock += stockMovement.Qty
+		} else {
+			if product.Stock < stockMovement.Qty {
+				return ErrInsufficientStock
+			}
+			product.Stock -= stockMovement.Qty
+		}
+
+		if err := tx.Model(&product).Update("stock", product.Stock).Error; err != nil {
 			return err
 		}
 

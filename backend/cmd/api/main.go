@@ -123,7 +123,7 @@ func main() {
 
 	productService := product.NewProductService(log, productRepository, stockMovementRepository)
 	salesOrderService := orders.NewSalesOrderService(log, salesOrderRepository)
-	stockMovementService := stock_movement.NewStockMovementService(log, productRepository, stockMovementRepository)
+	stockMovementService := stock_movement.NewStockMovementService(log, stockMovementRepository)
 
 	productHandler := handler.NewProductHandler(productService, stockMovementService)
 	orderHandler := handler.NewOrderHandler(salesOrderService)
