@@ -5,12 +5,13 @@ import (
 	"iquartz/internal/model"
 	"iquartz/internal/repository"
 	"iquartz/util.go"
+	"time"
 
 	"github.com/sirupsen/logrus"
 )
 
 type ProductServiceInterface interface {
-	FetchList(ctx context.Context, query model.ProductQuery) (*model.PaginationResponse[model.Product], error)
+	FetchList(ctx context.Context, query model.ProductQuery) (*model.PaginationResponse[model.ProductDTO], error)
 }
 
 type ProductService struct {
@@ -28,8 +29,10 @@ func NewProductService(
 	}
 }
 
-func (s *ProductService) FetchList(ctx context.Context, query model.ProductQuery) (*model.PaginationResponse[model.Product], error) {
-	filters := []repository.BaseFilter{}
+func (s *ProductService) FetchList(ctx context.Context, query model.ProductQuery) (*model.PaginationResponse[model.ProductDTO], error) {
+	filters := []repository.BaseFilter{
+		s.productRepository.WithPreloadLatestStockMovement(),
+	}
 
 	if !util.IsEmptyString(query.Search) {
 		filters = append(filters, s.productRepository.WithSearch(query.Search))
@@ -56,10 +59,26 @@ func (s *ProductService) FetchList(ctx context.Context, query model.ProductQuery
 		return nil, err
 	}
 
-	return &model.PaginationResponse[model.Product]{
-		Data:      products,
+	out := make([]model.ProductDTO, 0, len(products))
+	for _, p := range products {
+		out = append(out, s.toDTO(ctx, p))
+	}
+
+	return &model.PaginationResponse[model.ProductDTO]{
+		Data:      out,
 		TotalPage: query.GetTotalPage(),
 		TotalData: query.GetTotalData(),
 		NextPage:  query.HasNextPage(),
 	}, nil
+}
+
+func (s *ProductService) toDTO(ctx context.Context, product model.Product) model.ProductDTO {
+	var movement *time.Time
+	if product.StockMovements != nil {
+		movement = &product.StockMovements[0].CreatedAt
+	}
+	return model.ProductDTO{
+		Product:        product,
+		LastMovementAt: movement,
+	}
 }

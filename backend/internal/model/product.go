@@ -1,6 +1,10 @@
 package model
 
-import "gorm.io/gorm"
+import (
+	"time"
+
+	"gorm.io/gorm"
+)
 
 type Product struct {
 	gorm.Model
@@ -8,6 +12,13 @@ type Product struct {
 	Name     string `gorm:"type:text;not null" json:"name"`
 	Price    int    `gorm:"type:integer;not null;check:price >= 0" json:"price"`
 	IsActive bool   `gorm:"deafult:true;not null" json:"is_active"`
+
+	StockMovements []StockMovement `json:"stock_movements"`
+}
+
+type ProductDTO struct {
+	Product
+	LastMovementAt *time.Time `json:"last_movement_at"`
 }
 
 type ProductQuery struct {
