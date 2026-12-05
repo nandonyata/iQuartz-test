@@ -28,6 +28,8 @@ export function ProductPage() {
     const navigate = useNavigate();
 
     const [products, setProducts] = useState<Product[]>([]);
+    const [summaryProducts, setSummaryProducts] = useState<Product[]>([]);
+    const [summaryTotal, setSummaryTotal] = useState(0);
     const [page, setPage] = useState<number>(1);
     const [limit, setLimit] = useState<number>(5);
     const [totalProduct, setTotalProduct] = useState<number>(0);
@@ -48,10 +50,15 @@ export function ProductPage() {
     useEffect(() => {
         async function loadProducts() {
             try {
-                const response = await getProducts(search, page, limit);
+                const [response, summaryResponse] = await Promise.all([
+                    getProducts(search, page, limit),
+                    getProducts("", 1, 1000),
+                ]);
 
                 setProducts(response.data);
                 setTotalProduct(response.total);
+                setSummaryProducts(summaryResponse.data);
+                setSummaryTotal(summaryResponse.total);
             } catch {
                 toast.error("Error fetching products");
             }
@@ -61,6 +68,12 @@ export function ProductPage() {
     }, [search, page, limit, reload]);
 
     const totalPages = Math.max(1, Math.ceil(totalProduct / limit));
+    const activeProducts = summaryProducts.filter((product) => product.is_active).length;
+    const lowStockProducts = summaryProducts.filter((product) => product.stock <= 10).length;
+    const totalStockValue = summaryProducts.reduce(
+        (total, product) => total + product.price * product.stock,
+        0,
+    );
 
     function handleSearch(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -136,6 +149,27 @@ export function ProductPage() {
                 Create Order
             </button>
             <br />
+            <br />
+
+            <table border={1} cellPadding={10}>
+                <thead>
+                    <tr>
+                        <th>Total products</th>
+                        <th>Active products</th>
+                        <th>Total stock value</th>
+                        <th>Low stock</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>{summaryTotal}</td>
+                        <td>{activeProducts}</td>
+                        <td>{formatRupiah(totalStockValue)}</td>
+                        <td>{lowStockProducts}</td>
+                    </tr>
+                </tbody>
+            </table>
+
             <br />
 
             <form onSubmit={handleSearch}>
