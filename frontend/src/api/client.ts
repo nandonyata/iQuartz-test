@@ -1,4 +1,4 @@
-import type { ApiEnvelope, CreateOrderInput, Order, Product, StockDirection } from "./types";
+import type { ApiEnvelope, CreateOrderInput, Order, Product, ProductListResponse, StockDirection } from "./types";
 
 export class APIError extends Error {
     public readonly status: number;
@@ -15,15 +15,18 @@ export class APIError extends Error {
     }
 }
 
-async function requestEnvelope<T>(
+async function requestEnvelope<
+    T,
+    TResponse extends ApiEnvelope<T> = ApiEnvelope<T>,
+>(
     path: string,
     init?: RequestInit,
-): Promise<ApiEnvelope<T>> {
+): Promise<TResponse> {
     const response = await fetch(path, {
         ...init,
         headers: { "Content-Type": "application/json", ...init?.headers },
     });
-    const payload = (await response.json()) as ApiEnvelope<T>;
+    const payload = (await response.json()) as TResponse;
 
     if (!response.ok || !payload.success) {
         throw new APIError(
@@ -39,13 +42,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     return (await requestEnvelope<T>(path, init)).data;
 }
 
-export function getProducts(search: string, page = 1, limit = 50) {
+export function getProducts(
+    search: string,
+    page = 1,
+    limit = 10,
+): Promise<ProductListResponse> {
     const params = new URLSearchParams({
         search,
         page: String(page),
         limit: String(limit),
     });
-    return requestEnvelope<Product[]>(`/api/products?${params}`);
+    return requestEnvelope<Product[], ProductListResponse>(`/api/products?${params}`);
 }
 
 export function adjustStock(

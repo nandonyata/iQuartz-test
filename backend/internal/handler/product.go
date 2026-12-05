@@ -38,7 +38,7 @@ func (h *ProductHandler) FetchList(c *gin.Context) {
 		return
 	}
 
-	response.SuccessPagination(c, http.StatusOK, pagination.Data, int(pagination.TotalPage), query.GetLimit(), int(pagination.TotalData))
+	response.SuccessPagination(c, http.StatusOK, pagination.Data, query.PageNo, query.GetLimit(), int(pagination.TotalData))
 }
 
 func (h *ProductHandler) Create(c *gin.Context) {
