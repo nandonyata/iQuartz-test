@@ -20,11 +20,41 @@ Backend API runs at `http://localhost:8080/api`.
 
 Startup seeds 12 products and two sample orders. Seed data is safe to run repeatedly.
 
+## Tests
+
+Start Docker Compose first. PostgreSQL integration tests use the Compose database.
+
+Run all backend tests:
+
+```sh
+make test
+```
+
+Run concurrent order test with Go race detection:
+
+```sh
+make test-race
+```
+
+Equivalent direct commands:
+
+```sh
+cd backend
+TEST_DATABASE_DSN='host=localhost user=postgres password=postgres dbname=postgres port=5432 sslmode=disable' go test ./...
+```
+
+Run the concurrent order test with Go race detection:
+
+```sh
+cd backend
+TEST_DATABASE_DSN='host=localhost user=postgres password=postgres dbname=postgres port=5432 sslmode=disable' go test -race ./internal/service/orders -run TestAddOrder_ConcurrentOrdersNeverOversell -count=1
+```
+
 ## What would I improve
 maybe the frontend, because this is pretty rough :D, but so far this is my firstime with frontend after years so I would say not bad lol.
 
 ## honest hour spent
-so far 5hrs ish for backend, and 6hrs is for frontend
+so far 6hrs-ish for backend, and 6hrs-ish for frontend
 
 ## Curl Examples
 
