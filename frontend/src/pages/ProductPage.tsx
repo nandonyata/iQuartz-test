@@ -1,6 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import type { Product, StockDirection } from "../api/types";
-import { adjustStock, getProducts } from "../api/client";
+import { adjustStock, APIError, getProducts } from "../api/client";
 import { toast } from "react-toastify";
 
 export function ProductPage() {
@@ -20,6 +20,7 @@ export function ProductPage() {
     const [note, setNote] = useState<string>("");
     const [saving, setSaving] = useState(false);
     const [stockError, setStockError] = useState<string | null>(null);
+    const [reload, setReload] = useState(0);
 
     useEffect(() => {
         async function loadProducts() {
@@ -34,7 +35,7 @@ export function ProductPage() {
         }
 
         void loadProducts();
-    }, [search, page, limit]);
+    }, [search, page, limit, reload]);
 
     const totalPages = Math.max(1, Math.ceil(totalProduct / limit));
 
@@ -71,11 +72,32 @@ export function ProductPage() {
             );
 
             setSelectedProduct(null);
-        } catch {
-            setStockError("Could not adjust stock.");
+            setReload((currentReload) => currentReload + 1);
+            setSelectedProduct(null);
+        } catch (err) {
+            if (
+                err instanceof APIError &&
+                err.body.code === "INSUFFICIENT_STOCK"
+            ) {
+                setStockError(
+                    `Only ${err.body.available} units are available.`,
+                );
+                toast.warn(`Only ${err.body.available} units are available.`);
+            } else {
+                setStockError("Could not adjust stock.");
+                toast.warn("Could not adjust stock");
+            }
         } finally {
             setSaving(false);
         }
+    }
+
+    function openStockModal(product: Product) {
+      setSelectedProduct(product);
+      setDirection("in");
+      setQuantity(1);
+      setNote("");
+      setStockError(null);
     }
 
     return (
@@ -130,7 +152,7 @@ export function ProductPage() {
                             <td>
                                 <button
                                     type="button"
-                                    onClick={() => setSelectedProduct(p)}
+                                    onClick={() => openStockModal(p)}
                                 >
                                     Adjust Stock
                                 </button>
@@ -166,9 +188,7 @@ export function ProductPage() {
                 <form onSubmit={handleStockSubmit}>
                     <h2>Adjust {selectedProduct.name}</h2>
 
-                    {stockError !== null && (
-                      <p>{stockError}</p>
-                    )}
+                    {stockError !== null && <p>{stockError}</p>}
 
                     <label htmlFor="">
                         Direction
@@ -212,13 +232,15 @@ export function ProductPage() {
                     </button>
 
                     <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => setSelectedProduct(null)}
+                        type="button"
+                        disabled={saving}
+                        onClick={() => {
+                            setSelectedProduct(null);
+                            setStockError(null);
+                        }}
                     >
-                      Cancel
+                        Cancel
                     </button>
-
                 </form>
             ) : null}
         </div>
