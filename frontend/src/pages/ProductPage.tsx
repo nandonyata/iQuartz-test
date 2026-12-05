@@ -93,11 +93,13 @@ export function ProductPage() {
     }
 
     function openStockModal(product: Product) {
-      setSelectedProduct(product);
-      setDirection("in");
-      setQuantity(1);
-      setNote("");
-      setStockError(null);
+        toast.info("Scroll down to see the form");
+
+        setSelectedProduct(product);
+        setDirection("in");
+        setQuantity(1);
+        setNote("");
+        setStockError(null);
     }
 
     return (
@@ -186,6 +188,8 @@ export function ProductPage() {
 
             {selectedProduct !== null ? (
                 <form onSubmit={handleStockSubmit}>
+                    <br />
+                    <br />
                     <h2>Adjust {selectedProduct.name}</h2>
 
                     {stockError !== null && <p>{stockError}</p>}
@@ -207,6 +211,7 @@ export function ProductPage() {
                         </select>
                     </label>
 
+                    <br />
                     <label>
                         Quantity
                         <input
@@ -219,6 +224,7 @@ export function ProductPage() {
                         />
                     </label>
 
+                    <br />
                     <label>
                         Note
                         <textarea
@@ -227,6 +233,7 @@ export function ProductPage() {
                         />
                     </label>
 
+                    <br />
                     <button type="submit" disabled={saving}>
                         Save
                     </button>
