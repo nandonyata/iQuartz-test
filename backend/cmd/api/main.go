@@ -8,6 +8,7 @@ import (
 	"iquartz/internal/model"
 	"iquartz/internal/repository"
 	"iquartz/internal/router"
+	"iquartz/internal/seed"
 	"iquartz/internal/service/orders"
 	"iquartz/internal/service/product"
 	"iquartz/internal/service/stock_movement"
@@ -90,6 +91,12 @@ func main() {
 		} else {
 			log.Info(ctx, "Database auto migration completed")
 		}
+
+		if err := seed.Seed(db); err != nil {
+			log.Error(ctx, "Failed to seed database", map[string]any{"error": err.Error()})
+			panic(err)
+		}
+		log.Info(ctx, "Database seed completed")
 	}
 
 	// Setup Gin Router
