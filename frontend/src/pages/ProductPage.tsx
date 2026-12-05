@@ -2,8 +2,11 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import type { Product, StockDirection } from "../api/types";
 import { adjustStock, APIError, getProducts } from "../api/client";
 import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
 
 export function ProductPage() {
+    const navigate = useNavigate();
+
     const [products, setProducts] = useState<Product[]>([]);
     const [page, setPage] = useState<number>(1);
     const [limit, setLimit] = useState<number>(5);
@@ -105,6 +108,15 @@ export function ProductPage() {
     return (
         <div>
             <h1>Products</h1>
+
+            {/*<Link to="/orders/new">
+              Create New Order
+            </Link>*/}
+            <button type="button" onClick={() => navigate("/orders/new")}>
+                Create Order
+            </button>
+            <br />
+            <br />
 
             <form onSubmit={handleSearch}>
                 <label htmlFor="search">Search:</label>
