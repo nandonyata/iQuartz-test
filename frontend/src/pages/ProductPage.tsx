@@ -3,6 +3,7 @@ import type { Product, StockDirection } from "../api/types";
 import { adjustStock, APIError, getProducts } from "../api/client";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import { formatRupiah } from "../utils/format";
 
 function formatLastMovement(lastMovementAt: string | null) {
     if (lastMovementAt === null) {
@@ -169,7 +170,8 @@ export function ProductPage() {
                         <th>SKU</th>
                         <th>Name</th>
                         <th>Price</th>
-                        <th>Stock Status</th>
+                        <th>Stock</th>
+                        <th>Status</th>
                         <th>Last Movement</th>
                         <th>Action</th>
                     </tr>
@@ -179,8 +181,13 @@ export function ProductPage() {
                         <tr key={p.ID}>
                             <td>{p.sku}</td>
                             <td>{p.name}</td>
-                            <td>Rp {p.price}</td>
-                            <td>Stock ({p.stock})</td>
+                            <td>{formatRupiah(p.price)}</td>
+                            <td>{p.stock}</td>
+                            <td>
+                                <span className={p.is_active ? "status-active" : "status-inactive"}>
+                                    {p.is_active ? "Active" : "Inactive"}
+                                </span>
+                            </td>
                             <td>{formatLastMovement(p.last_movement_at)}</td>
                             <td>
                                 <button

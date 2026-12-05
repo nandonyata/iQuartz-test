@@ -109,3 +109,19 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+.status-active,
+.status-inactive {
+  border-radius: 12px;
+  padding: 3px 8px;
+}
+
+.status-active {
+  background: #d9f7dc;
+  color: #176b20;
+}
+
+.status-inactive {
+  background: #ffdede;
+  color: #9c2020;
+}
