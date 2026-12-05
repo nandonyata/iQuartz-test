@@ -4,6 +4,25 @@ import { adjustStock, APIError, getProducts } from "../api/client";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 
+function formatLastMovement(lastMovementAt: string | null) {
+    if (lastMovementAt === null) {
+        return "Never";
+    }
+
+    const minutes = Math.floor(
+        (Date.now() - Date.parse(lastMovementAt)) / 60_000,
+        // parse both date into milliseconds and substract
+        // 60_000 means 60,000 milliseconds, one minute.
+        // Math.floor removes decimal part.
+        // 2.8 minutes -> 2 minutes
+    );
+
+    if (minutes < 1) return "Now";
+    if (minutes < 60) return `${minutes}m ago`;
+    if (minutes < 1_440) return `${Math.floor(minutes / 60)}h ago`;
+    return `${Math.floor(minutes / 1_440)}d ago`;
+}
+
 export function ProductPage() {
     const navigate = useNavigate();
 
@@ -162,7 +181,7 @@ export function ProductPage() {
                             <td>{p.name}</td>
                             <td>Rp {p.price}</td>
                             <td>Stock ({p.stock})</td>
-                            <td>{p.last_movement_at}</td>
+                            <td>{formatLastMovement(p.last_movement_at)}</td>
                             <td>
                                 <button
                                     type="button"
