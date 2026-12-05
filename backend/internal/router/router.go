@@ -20,7 +20,7 @@ func SetupRoutes(
 		product.PUT("/:id", productHandler.Update)
 		product.DELETE("/:id", productHandler.Delete)
 		product.POST("/:id/stock", productHandler.UpdateStock)
-		product.POST("/:id/movements", productHandler.FetchHistory)
+		product.GET("/:id/movements", productHandler.FetchHistory)
 	}
 
 	order := api.Group("/orders")

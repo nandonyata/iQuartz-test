@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"iquartz/internal/model"
 	"iquartz/internal/service/product"
 	"iquartz/internal/service/stock_movement"
@@ -139,8 +140,9 @@ func (h *ProductHandler) UpdateStock(c *gin.Context) {
 			response.Error(c, http.StatusNotFound, err)
 			return
 		}
-		if err.Error() == "insufficient" {
-			response.Error(c, http.StatusConflict, err)
+		var insufficientStock *stock_movement.InsufficientStockError
+		if errors.As(err, &insufficientStock) {
+			response.InsufficientStock(c, "", insufficientStock.Available)
 			return
 		}
 

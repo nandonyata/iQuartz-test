@@ -20,6 +20,14 @@ type StockMovementService struct {
 	stockMovementRepository repository.StockMovementRepositoryInterface
 }
 
+type InsufficientStockError struct {
+	Available int
+}
+
+func (e *InsufficientStockError) Error() string {
+	return "insufficient stock"
+}
+
 func NewStockMovementService(
 	logger *logrus.Logger,
 	stockMovementRepository repository.StockMovementRepositoryInterface,
@@ -48,8 +56,9 @@ func (s *StockMovementService) UpdateStock(ctx context.Context, productID uint, 
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return errors.New("product not found")
 		}
-		if errors.Is(err, repository.ErrInsufficientStock) {
-			return errors.New("insufficient")
+		var insufficientStock *repository.InsufficientStockError
+		if errors.As(err, &insufficientStock) {
+			return &InsufficientStockError{Available: insufficientStock.Available}
 		}
 
 		s.logger.Error(ctx, "UpdateStock: Failed to update stock movement", map[string]any{

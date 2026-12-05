@@ -11,6 +11,14 @@ import (
 
 var ErrInsufficientStock = errors.New("insufficient stock")
 
+type InsufficientStockError struct {
+	Available int
+}
+
+func (e *InsufficientStockError) Error() string {
+	return ErrInsufficientStock.Error()
+}
+
 type StockMovementRepositoryInterface interface {
 	BaseActionInterface[model.StockMovement]
 	UpdateStockWithProduct(ctx context.Context, productID uint, stockMovement *model.StockMovement) error
@@ -41,7 +49,7 @@ func (a *StockMovementRepository) UpdateStockWithProduct(ctx context.Context, pr
 			product.Stock += stockMovement.Qty
 		} else {
 			if product.Stock < stockMovement.Qty {
-				return ErrInsufficientStock
+				return &InsufficientStockError{Available: product.Stock}
 			}
 			product.Stock -= stockMovement.Qty
 		}
