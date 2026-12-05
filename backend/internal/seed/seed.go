@@ -38,6 +38,11 @@ func Seed(db *gorm.DB) error {
 			if result.Error != nil {
 				return result.Error
 			}
+			if !products[i].IsActive {
+				if err := tx.Model(&product).Update("is_active", false).Error; err != nil {
+					return err
+				}
+			}
 
 			if result.RowsAffected > 0 && product.Stock > 0 {
 				note := "Initial seed inventory"
