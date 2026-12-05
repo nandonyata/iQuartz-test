@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import type { Product } from "../api/types";
 import { getProducts } from "../api/client";
 import { toast } from "react-toastify";
+import { formatRupiah } from "../utils/format";
 
 export function ProductPage() {
     const [products, setProducts] = useState<Product[]>([]);
@@ -10,6 +11,16 @@ export function ProductPage() {
     const [totalProduct, setTotalProduct] = useState<number>(0);
     const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");
+
+    // for updating stock
+    const [selectedProduct, setSelectedProduct] = useState<Product | null>(
+        null,
+    );
+    const [direction, setDirection] = useState<string>("in");
+    const [quantity, setQuantity] = useState<number>(1);
+    const [note, setNote] = useState<string>("");
+    // const [saving, setSaving] = useState(false);
+    // const [stockError, setStockError] = useState<string | null>(null);
 
     useEffect(() => {
         async function loadProducts() {
@@ -89,7 +100,12 @@ export function ProductPage() {
                             <td>Stock ({p.stock})</td>
                             <td>-</td>
                             <td>
-                                <button type="button">Detail</button>
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedProduct(p)}
+                                >
+                                    Adjust Stock
+                                </button>
                             </td>
                         </tr>
                     ))}
@@ -115,6 +131,52 @@ export function ProductPage() {
                     →
                 </button>
             </p>
+
+            {selectedProduct !== null ? (
+                <form>
+                    <h2>Adjust {selectedProduct.name}</h2>
+
+                    <label htmlFor="">
+                        Direction
+                        <select
+                            name=""
+                            id=""
+                            value={direction}
+                            onChange={(event) => {
+                                setDirection(
+                                    event.target.value as "in" | "out",
+                                );
+                            }}
+                        >
+                            <option value="in">Stock in</option>
+                            <option value="out">Stock out</option>
+                        </select>
+                    </label>
+
+                    <label>
+                        Quantity
+                        <input
+                            type="number"
+                            min="1"
+                            value={quantity}
+                            onChange={(event) =>
+                                setQuantity(+event.target.value)
+                            }
+                        />
+                    </label>
+
+                    <label>
+                        Note
+                        <textarea
+                            value={note}
+                            onChange={(event) => setNote(event.target.value)}
+                        />
+                    </label>
+
+                    <button type="submit">Save</button>
+                </form>
+            ) : null}
+
         </div>
     );
 }
