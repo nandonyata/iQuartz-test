@@ -81,7 +81,7 @@ func (s *ProductService) FetchList(ctx context.Context, query model.ProductQuery
 
 func (s *ProductService) toDTO(ctx context.Context, product model.Product) model.ProductDTO {
 	var movement *time.Time
-	if product.StockMovements != nil {
+	if product.StockMovements != nil && len(product.StockMovements) > 0 {
 		movement = &product.StockMovements[0].CreatedAt
 	}
 	return model.ProductDTO{
