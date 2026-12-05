@@ -1,8 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import type { Product } from "../api/types";
-import { getProducts } from "../api/client";
+import type { Product, StockDirection } from "../api/types";
+import { adjustStock, getProducts } from "../api/client";
 import { toast } from "react-toastify";
-import { formatRupiah } from "../utils/format";
 
 export function ProductPage() {
     const [products, setProducts] = useState<Product[]>([]);
@@ -19,8 +18,8 @@ export function ProductPage() {
     const [direction, setDirection] = useState<string>("in");
     const [quantity, setQuantity] = useState<number>(1);
     const [note, setNote] = useState<string>("");
-    // const [saving, setSaving] = useState(false);
-    // const [stockError, setStockError] = useState<string | null>(null);
+    const [saving, setSaving] = useState(false);
+    const [stockError, setStockError] = useState<string | null>(null);
 
     useEffect(() => {
         async function loadProducts() {
@@ -48,6 +47,35 @@ export function ProductPage() {
     function handleLimitChange(event: ChangeEvent<HTMLSelectElement>) {
         setLimit(Number(event.target.value));
         setPage(1);
+    }
+
+    async function handleStockSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const qty = Number(quantity);
+        if (!Number.isInteger(qty) || qty <= 0) {
+            setStockError("Quantity must be an integer greater than 0.");
+            return;
+        }
+
+        if (selectedProduct === null) return;
+
+        setSaving(true);
+        setStockError(null);
+
+        try {
+            await adjustStock(
+                selectedProduct.ID,
+                direction as StockDirection,
+                qty,
+                note,
+            );
+
+            setSelectedProduct(null);
+        } catch {
+            setStockError("Could not adjust stock.");
+        } finally {
+            setSaving(false);
+        }
     }
 
     return (
@@ -98,7 +126,7 @@ export function ProductPage() {
                             <td>{p.name}</td>
                             <td>Rp {p.price}</td>
                             <td>Stock ({p.stock})</td>
-                            <td>-</td>
+                            <td>{p.last_movement_at}</td>
                             <td>
                                 <button
                                     type="button"
@@ -122,7 +150,9 @@ export function ProductPage() {
                 >
                     ←
                 </button>
-                <b>{page} / {totalPages}</b>
+                <b>
+                    {page} / {totalPages}
+                </b>
                 <button
                     type="button"
                     disabled={page === totalPages}
@@ -133,8 +163,12 @@ export function ProductPage() {
             </p>
 
             {selectedProduct !== null ? (
-                <form>
+                <form onSubmit={handleStockSubmit}>
                     <h2>Adjust {selectedProduct.name}</h2>
+
+                    {stockError !== null && (
+                      <p>{stockError}</p>
+                    )}
 
                     <label htmlFor="">
                         Direction
@@ -157,7 +191,7 @@ export function ProductPage() {
                         Quantity
                         <input
                             type="number"
-                            min="1"
+                            // min="1"
                             value={quantity}
                             onChange={(event) =>
                                 setQuantity(+event.target.value)
@@ -173,10 +207,20 @@ export function ProductPage() {
                         />
                     </label>
 
-                    <button type="submit">Save</button>
+                    <button type="submit" disabled={saving}>
+                        Save
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => setSelectedProduct(null)}
+                    >
+                      Cancel
+                    </button>
+
                 </form>
             ) : null}
-
         </div>
     );
 }
