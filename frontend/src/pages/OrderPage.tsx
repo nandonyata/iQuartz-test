@@ -3,6 +3,7 @@ import { APIError, createOrder, getProducts } from "../api/client";
 import type { Order, Product } from "../api/types";
 import { formatRupiah } from "../utils/format";
 import { toast } from "react-toastify";
+import { Link } from "react-router-dom";
 
 export function OrderPage() {
     const [customer, setCustomer] = useState("");
@@ -101,9 +102,12 @@ export function OrderPage() {
             {error !== null && <p>{error}</p>}
 
             {createdOrder !== null && (
-                <p>
-                    Order #{createdOrder.ID} created. Server total: {formatRupiah(createdOrder.total)}
-                </p>
+                <div>
+                    <p>
+                        Order #{createdOrder.ID} created. Server total: {formatRupiah(createdOrder.total)}
+                    </p>
+                    <Link to={`/orders/${createdOrder.ID}`}>View order</Link>
+                </div>
             )}
 
             <form onSubmit={handleSubmit}>
