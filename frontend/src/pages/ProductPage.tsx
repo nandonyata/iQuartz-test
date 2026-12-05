@@ -5,6 +5,8 @@ import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import { formatRupiah } from "../utils/format";
 
+type ProductFilter = "all" | "active" | "inactive" | "low";
+
 function formatLastMovement(lastMovementAt: string | null) {
     if (lastMovementAt === null) {
         return "Never";
@@ -35,6 +37,7 @@ export function ProductPage() {
     const [totalProduct, setTotalProduct] = useState<number>(0);
     const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");
+    const [filter, setFilter] = useState<ProductFilter>("all");
 
     // for updating stock
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(
@@ -74,6 +77,12 @@ export function ProductPage() {
         (total, product) => total + product.price * product.stock,
         0,
     );
+    const filteredProducts = products.filter((product) => {
+        if (filter === "active") return product.is_active;
+        if (filter === "inactive") return !product.is_active;
+        if (filter === "low") return product.stock <= 10;
+        return true;
+    });
 
     function handleSearch(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -198,6 +207,13 @@ export function ProductPage() {
                 per page
             </form>
 
+            <p>
+                <button type="button" onClick={() => setFilter("all")}>All</button>
+                <button type="button" onClick={() => setFilter("active")}>Active</button>
+                <button type="button" onClick={() => setFilter("inactive")}>Inactive</button>
+                <button type="button" onClick={() => setFilter("low")}>Low stock</button>
+            </p>
+
             <table border={1} cellPadding={10}>
                 <thead>
                     <tr>
@@ -211,7 +227,7 @@ export function ProductPage() {
                     </tr>
                 </thead>
                 <tbody>
-                    {products.map((p) => (
+                    {filteredProducts.map((p) => (
                         <tr key={p.ID}>
                             <td>{p.sku}</td>
                             <td>{p.name}</td>
